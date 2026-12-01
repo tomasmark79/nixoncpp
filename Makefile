@@ -83,7 +83,7 @@ clean:
 
 clean-packages:
 	@rm -rf build/package-*
-	@rm -f build/*.tar.gz
+	@rm -f build/nixoncpp-*.tar.gz build/NixonCpp-*.tar.gz
 	@echo "✓ Cleaned package directories and tarballs"
 
 # Development

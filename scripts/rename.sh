@@ -233,6 +233,10 @@ rename_once() {
     echo "Error: binary/package name 'default' conflicts with Nix flake packages.default / apps.default." >&2
     exit 1
   fi
+  if [[ ! "$NEW_APP" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]]; then
+    echo "Error: invalid binary/package name '$NEW_APP' (must match ^[a-zA-Z_][a-zA-Z0-9_-]*$ for Nix flake attributes)." >&2
+    exit 1
+  fi
 
   local OLD_NAME
   local OLD_APP
