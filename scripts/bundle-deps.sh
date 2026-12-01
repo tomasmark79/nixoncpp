@@ -146,7 +146,7 @@ ls -1 "$OUT_DIR" 2>/dev/null || echo "   (empty – all dependencies statically 
 # ---------------------------------------------------------------------------
 APP_NAME=$(grep -m1 -E "project\(['\"][^'\"]+['\"]" "$PROJECT_ROOT/meson.build" \
     2>/dev/null | sed -E "s/.*project\(['\"]([^'\"]+)['\"].*/\1/")
-if [ -z "$APP_NAME" ]; then APP_NAME="NixonCpp"; fi
+if [ -z "$APP_NAME" ]; then APP_NAME="nixoncpp"; fi
 
 TARBALL="$PROJECT_ROOT/build/${APP_NAME}-${TARBALL_ARCH}-${BUILD_TYPE}.tar.gz"
 PACKAGE_BASENAME="$(basename "$PACKAGE_DIR")"

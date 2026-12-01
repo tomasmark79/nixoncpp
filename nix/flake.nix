@@ -24,7 +24,7 @@
         pkgsAarch64 = pkgs.pkgsCross.aarch64-multiplatform;
 
         projectPackage = pkgs.stdenv.mkDerivation {
-          pname = "NixonCpp";
+          pname = "nixoncpp";
           version = "0.0.1";
 
           src = pkgs.lib.cleanSource ../.;
@@ -55,15 +55,15 @@
       in
       {
         # ── Nix package ──────────────────────────────────────────────────────
-        packages.NixonCpp = projectPackage;
+        packages.nixoncpp = projectPackage;
         packages.default = projectPackage;
 
         # ── Runnable app ─────────────────────────────────────────────────────
-        apps.NixonCpp = {
+        apps.nixoncpp = {
           type = "app";
-          program = "${projectPackage}/bin/NixonCpp";
+          program = "${projectPackage}/bin/nixoncpp";
         };
-        apps.default = self.apps.${system}.NixonCpp;
+        apps.default = self.apps.${system}.nixoncpp;
 
         # ── Dev shells ───────────────────────────────────────────────────────
         devShells.default = pkgs.mkShell {

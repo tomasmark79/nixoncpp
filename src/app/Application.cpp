@@ -8,7 +8,7 @@
 #include <emscripten/version.h>
 #endif
 
-const std::string appName = "NixonCpp";
+const std::string appName = "nixoncpp";
 const std::string NA = "[Not Found]";
 
 int main(int argc, char **argv) {

@@ -4,21 +4,25 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 usage() {
-  echo "Usage: $(basename "$0") <NewName> [NewLibName] [NewNamespace]"
+  echo "Usage: $(basename "$0") [options] <NewName> [NewLibName] [NewNamespace]"
   echo "Options:"
-  echo "  --old-name <name>   Override current project name (auto-detected by default)"
+  echo "  --app-name <name>   Override new binary/package name (lowercase NewName by default)"
+  echo "  --old-name <name>   Override current display project name (auto-detected by default)"
+  echo "  --old-app <name>    Override current binary/package name (auto-detected by default)"
   echo "  --old-lib <name>    Override current library name (auto-detected by default)"
   echo "  --old-ns <name>     Override current namespace (auto-detected by default)"
   echo "Examples:"
+  echo "  $(basename "$0") MyApp"
   echo "  $(basename "$0") MyApp MyAppLib myapp"
+  echo "  $(basename "$0") --app-name my-app MyApp MyAppLib myapp"
 }
 
-get_current_project_name() {
+get_current_app_name() {
   local name
   name=$(grep -m1 -E "project\(['\"][^'\"]+['\"]" "$PROJECT_ROOT/meson.build" 2>/dev/null \
     | sed -E "s/.*project\(['\"]([^'\"]+)['\"].*/\1/")
   if [[ -z "$name" ]]; then
-    name="NixonCpp"
+    name="nixoncpp"
   fi
   echo "$name"
 }
@@ -31,17 +35,45 @@ get_current_lib_name() {
     echo "$name"
     return
   fi
-  name="$(get_current_project_name)Lib"
+  name="$(get_current_app_name)Lib"
   echo "$name"
+}
+
+get_current_project_name() {
+  local name
+  name=$(grep -m1 -E '^PROJECT_NAME[[:space:]]*=[[:space:]]*"[^"]+"' "$PROJECT_ROOT/Doxyfile" 2>/dev/null \
+    | sed -E 's/^PROJECT_NAME[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/')
+  if [[ -n "$name" ]]; then
+    echo "$name"
+    return
+  fi
+  local lib
+  lib="$(get_current_lib_name)"
+  if [[ "$lib" == *Lib && "${#lib}" -gt 3 ]]; then
+    echo "${lib%Lib}"
+    return
+  fi
+  get_current_app_name
 }
 
 get_current_namespace() {
-  local name
-  name="$(get_current_project_name | tr '[:upper:]' '[:lower:]')"
-  echo "$name"
+  local lib header name
+  lib="$(get_current_lib_name)"
+  header="$PROJECT_ROOT/include/${lib}/${lib}.hpp"
+  if [[ -f "$header" ]]; then
+    name=$(grep -m1 -E '^[[:space:]]*namespace[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$header" 2>/dev/null \
+      | sed -E 's/^[[:space:]]*namespace[[:space:]]+([A-Za-z_][A-Za-z0-9_]*).*/\1/')
+    if [[ -n "$name" ]]; then
+      echo "$name"
+      return
+    fi
+  fi
+  get_current_app_name | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_'
 }
 
+NEW_APP_OVERRIDE=""
 OLD_NAME_OVERRIDE=""
+OLD_APP_OVERRIDE=""
 OLD_LIB_OVERRIDE=""
 OLD_NS_OVERRIDE=""
 
@@ -49,8 +81,16 @@ parse_args() {
   local args=()
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --app-name)
+        NEW_APP_OVERRIDE="$2"
+        shift 2
+        ;;
       --old-name)
         OLD_NAME_OVERRIDE="$2"
+        shift 2
+        ;;
+      --old-app)
+        OLD_APP_OVERRIDE="$2"
         shift 2
         ;;
       --old-lib)
@@ -181,12 +221,15 @@ move_if_exists() {
 rename_once() {
   local NEW_NAME="$1"
   local NEW_LIB="${2:-${NEW_NAME}Lib}"
-  local NEW_NS="${3:-$(echo "$NEW_NAME" | tr '[:upper:]' '[:lower:]')}"
+  local NEW_APP="${NEW_APP_OVERRIDE:-$(echo "$NEW_NAME" | tr '[:upper:]' '[:lower:]')}"
+  local NEW_NS="${3:-$(echo "$NEW_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_')}"
 
   local OLD_NAME
+  local OLD_APP
   local OLD_LIB
   local OLD_NS
   OLD_NAME="${OLD_NAME_OVERRIDE:-$(get_current_project_name)}"
+  OLD_APP="${OLD_APP_OVERRIDE:-$(get_current_app_name)}"
   OLD_LIB="${OLD_LIB_OVERRIDE:-$(get_current_lib_name)}"
   OLD_NS="${OLD_NS_OVERRIDE:-$(get_current_namespace)}"
 
@@ -197,12 +240,18 @@ rename_once() {
   pushd "$PROJECT_ROOT" >/dev/null
 
   for f in "${FILES_LOCAL[@]}"; do
-    replace_all_in_file "$f" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_NS" "$NEW_NS"
+    replace_all_in_file "$f" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_APP" "$NEW_APP"
   done
 
-  # Update namespaces in source/include/tests trees
+  # Update namespaces and identifiers in source/include/tests trees
   while IFS= read -r -d '' f; do
-    replace_all_in_file "$f" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_NS" "$NEW_NS"
+    if [[ "$f" == "src/app/Application.cpp" && ( "$OLD_APP" != "$OLD_NS" || "$NEW_APP" != "$NEW_NS" ) ]]; then
+      replace_in_file "$f" "const std::string appName = \"${OLD_APP}\";" "const std::string appName = \"__RENAME_APP_NAME__\";"
+      replace_all_in_file "$f" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_NS" "$NEW_NS"
+      replace_in_file "$f" "const std::string appName = \"__RENAME_APP_NAME__\";" "const std::string appName = \"${NEW_APP}\";"
+    else
+      replace_all_in_file "$f" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_NS" "$NEW_NS"
+    fi
   done < <(find include src tests -type f \( -name "*.hpp" -o -name "*.h" -o -name "*.cpp" \) -print0)
 
   # Rename assets file if present
@@ -224,6 +273,7 @@ rename_once() {
 
   echo "✓ Renamed template to:"
   echo "  Project:   $NEW_NAME"
+  echo "  Binary:    $NEW_APP"
   echo "  Library:   $NEW_LIB"
   echo "  Namespace: $NEW_NS"
 

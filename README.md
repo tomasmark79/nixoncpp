@@ -43,7 +43,7 @@ nix develop ./nix
 
 # Build and run the native debug application
 make debug
-./build/builddir-debug/NixonCpp
+./build/builddir-debug/nixoncpp
 
 # Run the test suite
 make test

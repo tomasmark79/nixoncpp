@@ -5,7 +5,7 @@
             "name": "Debug Application (Meson Windows)",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/build/builddir-windows-debug/NixonCpp.exe",
+            "program": "${workspaceFolder}/build/builddir-windows-debug/nixoncpp.exe",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/build/builddir-windows-debug",

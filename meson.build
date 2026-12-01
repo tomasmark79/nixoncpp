@@ -1,7 +1,7 @@
 # NixonCpp Project
 # MIT License Copyright (c) 2024-2026 Tomáš Mark
 
-project('NixonCpp', 'cpp',
+project('nixoncpp', 'cpp',
   version: '0.0.1',
   license: 'MIT',
   default_options: [

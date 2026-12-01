@@ -63,7 +63,7 @@ TEST(PlatformAndFactoryTest, UtilsFactoryCreatesContexts) {
   EXPECT_EQ(core.logger->getLevel(), Level::LOG_WARNING);
   EXPECT_EQ(core.logger->getAppPrefix(), "TestApp");
 
-  auto full = UtilsFactory::createFullContext("NixonCpp", cfg);
+  auto full = UtilsFactory::createFullContext("nixoncpp", cfg);
   EXPECT_NE(full.assetManager, nullptr);
   EXPECT_NE(full.customStringsLoader, nullptr);
 }

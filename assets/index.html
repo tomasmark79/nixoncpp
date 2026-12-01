@@ -552,7 +552,7 @@
 
       function loadEmbeddedProjectContent() {
         try {
-          var svgData = FS.readFile('share/NixonCpp/assets/NixonCppLogo.svg', { encoding: 'utf8' });
+          var svgData = FS.readFile('share/nixoncpp/assets/NixonCppLogo.svg', { encoding: 'utf8' });
           var logoUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgData);
           var logo = document.getElementById('logo-img');
           var panelLogo = document.getElementById('panel-logo');
@@ -565,7 +565,7 @@
         }
 
         try {
-          var markdown = FS.readFile('share/NixonCpp/README.md', { encoding: 'utf8' });
+          var markdown = FS.readFile('share/nixoncpp/README.md', { encoding: 'utf8' });
           renderMarkdown(markdown);
         } catch (error) {
           console.warn('Could not load the embedded README:', error);

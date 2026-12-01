@@ -25,7 +25,7 @@ git diff
 git status --short
 ```
 
-The arguments are the application name, library name, and C++ namespace. Use names suitable for C++ identifiers; the example uses the standard `<ApplicationName>Lib` naming convention, though custom library names are also supported.
+The arguments are the display project name, library name, and C++ namespace. The CLI binary and Nix package name automatically default to the lowercase project name (`myapp`, overridable via `--app-name`). Use names suitable for C++ identifiers; the example uses the standard `<ApplicationName>Lib` naming convention, though custom library names are also supported.
 
 The script updates project names in build configuration, C++ sources, public headers, tests, the HTML shell, `assets/customstrings.json`, `.devcontainer/devcontainer.json`, selected editor configuration, and project guides/diagrams under `docs/` (except this onboarding guide). It also renames library files and the logo file. It does not change the Git remote or replace the original author's metadata everywhere.
 
@@ -53,7 +53,7 @@ After reviewing the changes, stage the renamed and new files so the Git-backed N
 git add -A
 nix develop ./nix
 make debug
-./build/builddir-debug/MyApp
+./build/builddir-debug/myapp
 make test
 ```
 

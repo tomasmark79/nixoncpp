@@ -14,7 +14,7 @@ resolve_project_name() {
     name=$(grep -m1 -E "project\(['\"][^'\"]+['\"]" "$PROJECT_ROOT/meson.build" 2>/dev/null \
         | sed -E "s/.*project\(['\"]([^'\"]+)['\"].*/\1/")
     if [[ -z "${name}" ]]; then
-        name="NixonCpp"
+        name="nixoncpp"
     fi
     echo "$name"
 }

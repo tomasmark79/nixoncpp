@@ -1,6 +1,6 @@
 # Build targets and packaging
 
-Run commands from the repository root. These examples use the original `NixonCpp` name; after renaming the template, substitute your application name in output paths. See the [Quick start](../README.md#quick-start) for the initial setup.
+Run commands from the repository root. These examples use the original `nixoncpp` binary name; after renaming the template, substitute your binary name in output paths. See the [Quick start](../README.md#quick-start) for the initial setup.
 
 Enter the native development shell first so packaging and utility commands have their required tools and environment:
 
@@ -14,10 +14,10 @@ The Nix environments support Linux hosts. Cross-build commands select the approp
 
 | Target | Release build | Main output |
 | --- | --- | --- |
-| Native Linux | `make build` | `build/builddir-release/NixonCpp` |
-| Linux ARM64 | `make cross-aarch64` | `build/builddir-aarch64-release/NixonCpp` |
-| Windows | `make cross-windows` | `build/builddir-windows-release/NixonCpp.exe` |
-| WebAssembly | `make cross-wasm` | `build/builddir-wasm-release/NixonCpp.html` |
+| Native Linux | `make build` | `build/builddir-release/nixoncpp` |
+| Linux ARM64 | `make cross-aarch64` | `build/builddir-aarch64-release/nixoncpp` |
+| Windows | `make cross-windows` | `build/builddir-windows-release/nixoncpp.exe` |
+| WebAssembly | `make cross-wasm` | `build/builddir-wasm-release/nixoncpp.html` |
 
 Run cross-compiled applications on their target platform. For WebAssembly, serve the HTML and its companion files over HTTP; see [Debugging](debugging.md). The project's unit tests run on native builds.
 

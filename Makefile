@@ -44,7 +44,7 @@ help:
 	@echo ""
 	@echo "Development:"
 	@echo "  make dev            - Enter development shell"
-	@echo "  make nix-build      - Build Nix package (nix build ./nix#NixonCpp)"
+	@echo "  make nix-build      - Build Nix package (nix build ./nix#nixoncpp)"
 	@echo "  make pin-shells     - Pin all Nix dev shells as GC roots (prevents re-download)"
 	@echo "  make install        - Install to system"
 	@echo "  make packages       - Build all packages"
@@ -83,7 +83,7 @@ clean:
 
 clean-packages:
 	@rm -rf build/package-*
-	@rm -f build/NixonCpp-*.tar.gz
+	@rm -f build/nixoncpp-*.tar.gz
 	@echo "✓ Cleaned package directories and tarballs"
 
 # Development
@@ -91,7 +91,7 @@ dev:
 	@nix develop ./nix
 
 nix-build:
-	@nix build ./nix#NixonCpp
+	@nix build ./nix#nixoncpp
 	@echo "✓ Nix package built → ./result"
 
 # Pin all dev shells as GC roots so nix-collect-garbage never removes them
@@ -158,22 +158,22 @@ build-all-arch-buildtypes: build-all-buildtypes
 all: build cross-all
 	@echo ""
 	@echo "✓ All platforms built successfully!"
-	@echo "  Native:  ./build/builddir-release/NixonCpp"
-	@echo "  ARM64:   ./build/builddir-aarch64-release/NixonCpp"
-	@echo "  Windows: ./build/builddir-windows-release/NixonCpp.exe"
-	@echo "  WASM:    ./build/builddir-wasm-release/NixonCpp.js"
+	@echo "  Native:  ./build/builddir-release/nixoncpp"
+	@echo "  ARM64:   ./build/builddir-aarch64-release/nixoncpp"
+	@echo "  Windows: ./build/builddir-windows-release/nixoncpp.exe"
+	@echo "  WASM:    ./build/builddir-wasm-release/nixoncpp.js"
 
 # Build all variants (native gcc/clang + cross)
 everything: build debug build-clang debug-clang cross-all
 	@echo ""
 	@echo "✓ All variants built successfully!"
-	@echo "  Native GCC release: ./build/builddir-release/NixonCpp"
-	@echo "  Native GCC debug:   ./build/builddir-debug/NixonCpp"
-	@echo "  Native Clang release: ./build/builddir-release-clang/NixonCpp"
-	@echo "  Native Clang debug:   ./build/builddir-debug-clang/NixonCpp"
-	@echo "  ARM64:   ./build/builddir-aarch64-release/NixonCpp"
-	@echo "  Windows: ./build/builddir-windows-release/NixonCpp.exe"
-	@echo "  WASM:    ./build/builddir-wasm-release/NixonCpp.js"
+	@echo "  Native GCC release: ./build/builddir-release/nixoncpp"
+	@echo "  Native GCC debug:   ./build/builddir-debug/nixoncpp"
+	@echo "  Native Clang release: ./build/builddir-release-clang/nixoncpp"
+	@echo "  Native Clang debug:   ./build/builddir-debug-clang/nixoncpp"
+	@echo "  ARM64:   ./build/builddir-aarch64-release/nixoncpp"
+	@echo "  Windows: ./build/builddir-windows-release/nixoncpp.exe"
+	@echo "  WASM:    ./build/builddir-wasm-release/nixoncpp.js"
 
 # Installation
 install:
