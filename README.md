@@ -1,11 +1,11 @@
 # NixonCpp
 
-[![Quality](https://github.com/tomasmark79/NixonCpp/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/tomasmark79/NixonCpp/actions/workflows/quality.yml)
-[![Native](https://github.com/tomasmark79/NixonCpp/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/tomasmark79/NixonCpp/actions/workflows/native.yml)
-[![Static analysis](https://github.com/tomasmark79/NixonCpp/actions/workflows/static-analysis.yml/badge.svg?branch=main)](https://github.com/tomasmark79/NixonCpp/actions/workflows/static-analysis.yml)
-[![Sanitizers](https://github.com/tomasmark79/NixonCpp/actions/workflows/sanitizers.yml/badge.svg?branch=main)](https://github.com/tomasmark79/NixonCpp/actions/workflows/sanitizers.yml)
-[![Cross builds](https://github.com/tomasmark79/NixonCpp/actions/workflows/cross-builds.yml/badge.svg?branch=main)](https://github.com/tomasmark79/NixonCpp/actions/workflows/cross-builds.yml)
-[![Documentation](https://github.com/tomasmark79/NixonCpp/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/tomasmark79/NixonCpp/actions/workflows/docs.yml)
+[![Quality](https://github.com/tomasmark79/nixoncpp/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/tomasmark79/nixoncpp/actions/workflows/quality.yml)
+[![Native](https://github.com/tomasmark79/nixoncpp/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/tomasmark79/nixoncpp/actions/workflows/native.yml)
+[![Static analysis](https://github.com/tomasmark79/nixoncpp/actions/workflows/static-analysis.yml/badge.svg?branch=main)](https://github.com/tomasmark79/nixoncpp/actions/workflows/static-analysis.yml)
+[![Sanitizers](https://github.com/tomasmark79/nixoncpp/actions/workflows/sanitizers.yml/badge.svg?branch=main)](https://github.com/tomasmark79/nixoncpp/actions/workflows/sanitizers.yml)
+[![Cross builds](https://github.com/tomasmark79/nixoncpp/actions/workflows/cross-builds.yml/badge.svg?branch=main)](https://github.com/tomasmark79/nixoncpp/actions/workflows/cross-builds.yml)
+[![Documentation](https://github.com/tomasmark79/nixoncpp/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/tomasmark79/nixoncpp/actions/workflows/docs.yml)
 
 <p align="center">
   <img src="assets/NixonCppLogo.svg" alt="NixonCpp logo" width="40%">
@@ -19,15 +19,15 @@ Native tests, static analysis, sanitizers, and packaging — with cross-compilat
 
 ## Application and documentation
 
-- [Run NixonCpp in your browser](https://tomasmark79.github.io/NixonCpp/) — WebAssembly debug build; C++ sources are available in DevTools under `debug-src/src`.
-- [Browse the API documentation](https://tomasmark79.github.io/NixonCpp/html/index.html) — Doxygen reference for the C++ application and library.
+- [Run NixonCpp in your browser](https://tomasmark79.github.io/nixoncpp/) — WebAssembly debug build; C++ sources are available in DevTools under `debug-src/src`.
+- [Browse the API documentation](https://tomasmark79.github.io/nixoncpp/html/index.html) — Doxygen reference for the C++ application and library.
 
 ## Try it on NixOS
 
 On NixOS with flakes enabled, you can build and run the sample application directly from GitHub:
 
 ```bash
-nix run 'github:tomasmark79/NixonCpp?dir=nix'
+nix run 'github:tomasmark79/nixoncpp?dir=nix'
 ```
 
 ## Quick start
@@ -37,8 +37,8 @@ NixonCpp also works well in **GitHub Codespaces**, using the included devcontain
 For a first native build on Linux, have **Git** and **Nix with flakes enabled** installed. The Nix shell supplies the compiler, build tools, and project dependencies. Its first launch may take a while as packages are downloaded.
 
 ```bash
-git clone https://github.com/tomasmark79/NixonCpp.git
-cd NixonCpp
+git clone https://github.com/tomasmark79/nixoncpp.git
+cd nixoncpp
 nix develop ./nix
 
 # Build and run the native debug application

@@ -20,7 +20,7 @@
 clonenixoncpp() {
 	local PN="${1:-NixonCppClone}"
 	shift || true
-	local REPO="git@github.com:tomasmark79/NixonCpp.git"
+	local REPO="git@github.com:tomasmark79/nixoncpp.git"
 
 	command -v git >/dev/null || { echo "git not found"; return 1; }
 	if [[ -e "$PN" ]]; then

@@ -7,7 +7,7 @@ This guide takes you from a copy of NixonCpp to a project with your own name, re
 Create an empty repository in your own account, then clone the template into a new directory. Replace `YOUR_ACCOUNT` and `MyApp` with your account and repository name before setting the remote:
 
 ```bash
-git clone https://github.com/tomasmark79/NixonCpp.git MyApp
+git clone https://github.com/tomasmark79/nixoncpp.git MyApp
 cd MyApp
 git remote set-url origin https://github.com/YOUR_ACCOUNT/MyApp.git
 git remote -v

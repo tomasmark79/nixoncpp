@@ -77,27 +77,40 @@ OLD_APP_OVERRIDE=""
 OLD_LIB_OVERRIDE=""
 OLD_NS_OVERRIDE=""
 
+require_option_value() {
+  if [[ $# -lt 2 || -z "$2" ]]; then
+    echo "Error: option '$1' requires a value." >&2
+    usage >&2
+    exit 1
+  fi
+}
+
 parse_args() {
   local args=()
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --app-name)
+        require_option_value "$1" "${2:-}"
         NEW_APP_OVERRIDE="$2"
         shift 2
         ;;
       --old-name)
+        require_option_value "$1" "${2:-}"
         OLD_NAME_OVERRIDE="$2"
         shift 2
         ;;
       --old-app)
+        require_option_value "$1" "${2:-}"
         OLD_APP_OVERRIDE="$2"
         shift 2
         ;;
       --old-lib)
+        require_option_value "$1" "${2:-}"
         OLD_LIB_OVERRIDE="$2"
         shift 2
         ;;
       --old-ns)
+        require_option_value "$1" "${2:-}"
         OLD_NS_OVERRIDE="$2"
         shift 2
         ;;
@@ -162,28 +175,20 @@ PY
 
 replace_all_in_file() {
   local file="$1"
-  local old_lib="$2"
-  local new_lib="$3"
-  local old_name="$4"
-  local new_name="$5"
-  local old_ns="$6"
-  local new_ns="$7"
+  shift
 
   if [[ ! -f "$file" ]]; then
     return 0
   fi
 
-  python3 - <<'PY' "$file" "$old_lib" "$new_lib" "$old_name" "$new_name" "$old_ns" "$new_ns"
+  python3 - <<'PY' "$file" "$@"
 import re
 import sys
 from pathlib import Path
 
 path = Path(sys.argv[1])
-pairs = [
-    (sys.argv[2], sys.argv[3]),
-    (sys.argv[4], sys.argv[5]),
-    (sys.argv[6], sys.argv[7]),
-]
+raw = sys.argv[2:]
+pairs = [(raw[i], raw[i + 1]) for i in range(0, len(raw) - 1, 2)]
 
 if not any(old and old != new for old, new in pairs):
     raise SystemExit(0)
@@ -224,6 +229,11 @@ rename_once() {
   local NEW_APP="${NEW_APP_OVERRIDE:-$(echo "$NEW_NAME" | tr '[:upper:]' '[:lower:]')}"
   local NEW_NS="${3:-$(echo "$NEW_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_')}"
 
+  if [[ "$NEW_APP" == "default" ]]; then
+    echo "Error: binary/package name 'default' conflicts with Nix flake packages.default / apps.default." >&2
+    exit 1
+  fi
+
   local OLD_NAME
   local OLD_APP
   local OLD_LIB
@@ -233,6 +243,9 @@ rename_once() {
   OLD_LIB="${OLD_LIB_OVERRIDE:-$(get_current_lib_name)}"
   OLD_NS="${OLD_NS_OVERRIDE:-$(get_current_namespace)}"
 
+  local OLD_LOGO="${OLD_NAME}Logo.svg"
+  local NEW_LOGO="${NEW_NAME}Logo.svg"
+
   local FILES_LOCAL=(
     "${FILES[@]}"
   )
@@ -240,17 +253,17 @@ rename_once() {
   pushd "$PROJECT_ROOT" >/dev/null
 
   for f in "${FILES_LOCAL[@]}"; do
-    replace_all_in_file "$f" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_APP" "$NEW_APP"
+    replace_all_in_file "$f" "$OLD_LOGO" "$NEW_LOGO" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_APP" "$NEW_APP"
   done
 
   # Update namespaces and identifiers in source/include/tests trees
   while IFS= read -r -d '' f; do
     if [[ "$f" == "src/app/Application.cpp" && ( "$OLD_APP" != "$OLD_NS" || "$NEW_APP" != "$NEW_NS" ) ]]; then
       replace_in_file "$f" "const std::string appName = \"${OLD_APP}\";" "const std::string appName = \"__RENAME_APP_NAME__\";"
-      replace_all_in_file "$f" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_NS" "$NEW_NS"
+      replace_all_in_file "$f" "$OLD_LOGO" "$NEW_LOGO" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_NS" "$NEW_NS"
       replace_in_file "$f" "const std::string appName = \"__RENAME_APP_NAME__\";" "const std::string appName = \"${NEW_APP}\";"
     else
-      replace_all_in_file "$f" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_NS" "$NEW_NS"
+      replace_all_in_file "$f" "$OLD_LOGO" "$NEW_LOGO" "$OLD_LIB" "$NEW_LIB" "$OLD_NAME" "$NEW_NAME" "$OLD_NS" "$NEW_NS"
     fi
   done < <(find include src tests -type f \( -name "*.hpp" -o -name "*.h" -o -name "*.cpp" \) -print0)
 

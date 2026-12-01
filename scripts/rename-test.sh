@@ -60,10 +60,13 @@ for name in "${NAMES[@]}"; do
   else
     "$TEST_ROOT/scripts/rename.sh" "$name"
 
-    grep -q "project('$name'" "$TEST_ROOT/meson.build"
-    grep -q "packages.$name = projectPackage" "$TEST_ROOT/nix/flake.nix"
-    grep -q "apps.$name =" "$TEST_ROOT/nix/flake.nix"
-    grep -q "program = \"\${projectPackage}/bin/$name\"" "$TEST_ROOT/nix/flake.nix"
+    app_name="$(echo "$name" | tr '[:upper:]' '[:lower:]')"
+    grep -q "project('$app_name'" "$TEST_ROOT/meson.build"
+    grep -q "packages.$app_name = projectPackage" "$TEST_ROOT/nix/flake.nix"
+    grep -q "apps.$app_name =" "$TEST_ROOT/nix/flake.nix"
+    grep -q "program = \"\${projectPackage}/bin/$app_name\"" "$TEST_ROOT/nix/flake.nix"
+    grep -q "share/$app_name/assets/${name}Logo.svg" "$TEST_ROOT/assets/index.html"
+    test -f "$TEST_ROOT/assets/${name}Logo.svg"
 
     if command -v nix >/dev/null 2>&1; then
       nix flake show "$TEST_ROOT/nix" >/dev/null
