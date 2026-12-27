@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Universal packaging script for all platforms
-# Usage: ./package.sh [arch] [prefix]
+# Usage: ./package.sh [arch] [build_type] [prefix]
 
 set -e
 
@@ -134,7 +134,7 @@ case "$ARCH" in
         ;;
     *)
         echo "❌ Unknown architecture: $ARCH"
-        echo "Usage: $0 [native|aarch64|windows|wasm] [prefix]"
+        echo "Usage: $0 [native|aarch64|windows|wasm] [debug|release|debugoptimized|minsize] [prefix]"
         exit 1
         ;;
 esac
@@ -146,7 +146,7 @@ echo ""
 
 # Check if build exists
 if [ ! -f "$BUILD_DIR/${APP_NAME}" ] && [ ! -f "$BUILD_DIR/${APP_NAME}.exe" ] && [ ! -f "$BUILD_DIR/${APP_NAME}.js" ]; then
-    echo "❌ Build not found for $ARCH. Please run: make cross-$ARCH"
+    echo "❌ Build not found for $ARCH ($BUILD_TYPE). Please run: make build-$ARCH-$BUILD_TYPE"
     exit 1
 fi
 
@@ -433,7 +433,7 @@ Installation Instructions:
 --------------------------
 
 1. Copy the entire directory to your desired location
-2. Run __APP_NAME__.exe
+2. Run bin\__APP_NAME__.exe
 
 Dependencies:
 -------------

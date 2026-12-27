@@ -55,6 +55,7 @@ pkgs.mkShell {
     echo "Available cross-compiled libraries:"
     echo "   fmt (Windows)"
     echo "   nlohmann_json (Windows)"
+    echo "   cxxopts (Windows)"
     echo ""
     echo "Build command:"
     echo "   make cross-windows"

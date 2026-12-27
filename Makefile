@@ -22,6 +22,7 @@ help:
 	@echo "  make all            - Build for ALL platforms (native + cross)"
 	@echo "  make everything     - Build all variants (native gcc/clang + cross)"
 	@echo "  make test           - Run all tests"
+	@echo "  make test-verbose   - Run tests from existing debug build with verbose output"
 	@echo "  make test-sanitizers - Run tests with AddressSanitizer and UBSan"
 	@echo "  make clean          - Clean build directories"
 	@echo "  make clean-packages - Clean generated packages"
@@ -47,7 +48,7 @@ help:
 	@echo "  make nix-build      - Build Nix package (nix build ./nix#nixoncpp)"
 	@echo "  make pin-shells     - Pin all Nix dev shells as GC roots (prevents re-download)"
 	@echo "  make install        - Install to system"
-	@echo "  make packages       - Build all packages"
+	@echo "  make package-all    - Build all release packages (alias: make packages)"
 	@echo ""
 
 # Build targets

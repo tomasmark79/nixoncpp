@@ -102,7 +102,7 @@
         <rect x="480" y="528" width="280" height="120" class="node"/>
         <text x="500" y="552" class="tag">BUILD</text>
         <text x="500" y="576" class="name">Meson + Ninja</text>
-        <text x="500" y="596" class="sub">Makefile → scripts/build*.sh</text>
+        <text x="500" y="596" class="sub">Makefile → scripts/build.sh</text>
         <text x="500" y="616" class="sub">meson.build · meson_options.txt</text>
         <text x="500" y="632" class="sub">Application + library + assets</text>
 

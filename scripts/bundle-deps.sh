@@ -7,7 +7,7 @@
 #
 # Usage: bundle-deps.sh [arch] [build_type]
 #   arch:       native|x86_64, aarch64|arm64, windows|win64
-#   build_type: debug|release  (default: release)
+#   build_type: debug|release|debugoptimized|minsize  (default: release)
 #
 # BUNDLE_LIB_DIRS is exported by the nix shell hook and contains
 # colon-separated lib/ (Linux) or bin/ (Windows) directories of every
@@ -39,7 +39,7 @@ case "$ARCH" in
         ;;
     *)
         echo "❌  Unknown arch: $ARCH"
-        echo "    Usage: $0 [native|aarch64|windows] [debug|release]"
+        echo "    Usage: $0 [native|aarch64|windows] [debug|release|debugoptimized|minsize]"
         exit 1
         ;;
 esac
