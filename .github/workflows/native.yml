@@ -44,8 +44,14 @@ jobs:
       - name: Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@v13
 
-      - name: Build
+      - name: Build (GCC)
         run: nix develop ./nix --command make build
+
+      - name: Build (Clang)
+        run: nix develop ./nix --command make build-clang
 
       - name: Test
         run: nix develop ./nix --command make test
+
+      - name: Package (native)
+        run: nix develop ./nix --command make package-native-release

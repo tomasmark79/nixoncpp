@@ -41,9 +41,11 @@
             cxxopts
           ];
 
-          mesonFlags = [
-            "-Dbuild_tests=disabled"
+          checkInputs = with pkgs; [
+            gtest
           ];
+
+          doCheck = true;
 
           meta = with pkgs.lib; {
             description = "NixonCpp – C++ project template";
