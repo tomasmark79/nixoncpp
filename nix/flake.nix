@@ -89,6 +89,7 @@
 
             gtest
             ccache
+            patchelf
           ];
 
           shellHook = ''

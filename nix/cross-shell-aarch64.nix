@@ -25,6 +25,7 @@ pkgs.mkShell {
   nativeBuildInputs = with pkgs.pkgsBuildHost; [
     meson
     ninja
+    patchelf
     qemu
     # The cross compiler wrapper also puts aarch64-unknown-linux-gnu-pkg-config
     # on PATH, which is what linux-to-aarch64.ini references.
