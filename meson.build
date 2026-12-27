@@ -284,13 +284,30 @@ if is_wasm
     install: true,
   )
 elif is_windows
-  # Windows with static linking
-  # cxxopts is header-only, we don't need its pkg-config deps (which include ICU)
+  # Statically link MinGW C/C++/thread runtimes without bare '-static' so
+  # dynamically linked dependencies (.dll.a import libs) remain usable.
+  # Probe via cpp_compiler.links() so Nix cc-wrapper NIX_LDFLAGS are honored,
+  # and put -lstdc++ before the thread runtime inside -Wl,-Bstatic ... -Wl,-Bdynamic
+  # so libstdc++.a resolves symbols from the static thread library instead of
+  # GCC's implicit trailing dynamic runtime (e.g. libmcfgthread-2.dll).
+  windows_link_args = ['-static-libgcc', '-static-libstdc++']
+  windows_static_runtime_libs = []
+  foreach rt_lib : ['mcfgthread', 'winpthread']
+    if cpp_compiler.links('int main() { return 0; }',
+        args: ['-Wl,-Bstatic', '-l' + rt_lib, '-Wl,-Bdynamic'],
+        name: 'static ' + rt_lib)
+      windows_static_runtime_libs += ['-l' + rt_lib]
+    endif
+  endforeach
+  if windows_static_runtime_libs.length() > 0
+    windows_link_args += ['-Wl,-Bstatic', '-lstdc++'] + windows_static_runtime_libs + ['-Wl,-Bdynamic']
+  endif
+
   app_exe = executable(project_name,
     app_sources,
     include_directories: [inc_dirs, src_inc_dirs],
     dependencies: app_deps,
-    link_args: ['-static', '-static-libgcc', '-static-libstdc++'],
+    link_args: windows_link_args,
     install: true,
   )
 else
