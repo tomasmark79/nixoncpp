@@ -68,6 +68,44 @@ path.write_text(text, encoding="utf-8")
 PY
 }
 
+run_meson_install() {
+    local build_dir="$1"
+    local destdir="$2"
+
+    if command -v meson >/dev/null 2>&1; then
+        meson install -C "$build_dir" --destdir "$destdir" --no-rebuild
+    elif command -v nix >/dev/null 2>&1; then
+        nix develop "$PROJECT_ROOT/nix" --command meson install -C "$build_dir" --destdir "$destdir" --no-rebuild
+    else
+        echo "❌ Neither 'meson' nor 'nix' found; cannot run meson install." >&2
+        exit 1
+    fi
+}
+
+get_meson_prefix() {
+    local build_dir="$1"
+    local options_file="$build_dir/meson-info/intro-buildoptions.json"
+
+    python3 - <<'PY' "$options_file"
+import json
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+if not path.is_file():
+    print("/usr/local")
+    raise SystemExit(0)
+
+options = json.loads(path.read_text(encoding="utf-8"))
+for opt in options:
+    if opt.get("name") == "prefix" and opt.get("value"):
+        print(opt["value"])
+        raise SystemExit(0)
+
+print("/usr/local")
+PY
+}
+
 # Determine build directory and package name based on architecture
 case "$ARCH" in
     native|x86_64)
@@ -114,11 +152,7 @@ fi
 
 # Create package directory structure
 rm -rf "$PACKAGE_DIR"
-if [[ "$ARCH" == "wasm" || "$ARCH" == "emscripten" ]]; then
-    mkdir -p "$PACKAGE_DIR"
-else
-    mkdir -p "$PACKAGE_DIR"/"bin" "$PACKAGE_DIR"/"lib" "$PACKAGE_DIR"/"share/${APP_NAME}" "$PACKAGE_DIR"/"include/${LIB_NAME}"
-fi
+mkdir -p "$PACKAGE_DIR"
 
 echo "📋 Copying files..."
 
@@ -153,113 +187,61 @@ case "$ARCH" in
                 ;;
         esac
         ;;
-        
-    windows|win64)
-        # Windows - copy .exe and necessary DLLs
-        cp "$BUILD_DIR/${APP_NAME}.exe" "$PACKAGE_DIR/bin/"
-        chmod +x "$PACKAGE_DIR/bin/${APP_NAME}.exe"
-        
-        # Copy DLL files if they exist in build directory
-        if ls "$BUILD_DIR"/*.dll 1> /dev/null 2>&1; then
-            cp "$BUILD_DIR"/*.dll "$PACKAGE_DIR/bin/"
-        fi
-        
-        echo "   ✓ Executable: ${APP_NAME}.exe"
-        ;;
-        
+
     *)
-        # Unix-like systems (native, aarch64)
-        cp "$BUILD_DIR/${APP_NAME}" "$PACKAGE_DIR/bin/"
-        chmod +x "$PACKAGE_DIR/bin/${APP_NAME}"
-        
-        # Fix dynamic linker path for non-Nix ARM64 targets
-        if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then
-            if command -v patchelf &> /dev/null; then
-                echo "   🔧 Patching interpreter path..."
-                patchelf --set-interpreter /lib/ld-linux-aarch64.so.1 "$PACKAGE_DIR/bin/${APP_NAME}" 2>/dev/null || \
-                patchelf --set-interpreter /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 "$PACKAGE_DIR/bin/${APP_NAME}" 2>/dev/null || \
-                echo "   ⚠️  Could not patch interpreter (may need manual fix on target system)"
-            else
-                echo "   ⚠️  patchelf not found; interpreter may still point to /nix/store"
-            fi
+        STAGE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nixoncpp-stage.XXXXXX")"
+        trap 'rm -rf -- "$STAGE_DIR"' EXIT
+
+        echo "   Using meson install --destdir..."
+        run_meson_install "$BUILD_DIR" "$STAGE_DIR"
+
+        MESON_PREFIX="$(get_meson_prefix "$BUILD_DIR")"
+        STAGE_ROOT="$STAGE_DIR/${MESON_PREFIX#/}"
+        if [[ ! -d "$STAGE_ROOT" ]]; then
+            echo "❌ Staged Meson install root not found: $STAGE_ROOT" >&2
+            exit 1
         fi
-        
-        echo "   ✓ Executable: ${APP_NAME}"
-        
-        # Copy shared library (including versioned SONAME symlinks, excluding Meson .p dirs)
-        if [ -f "$BUILD_DIR/lib${LIB_NAME}.so" ]; then
-            find "$BUILD_DIR" -maxdepth 1 \( -type f -o -type l \) -name "lib${LIB_NAME}.so*" \
-                -exec cp -a {} "$PACKAGE_DIR/lib/" \;
-            
+
+        cp -a "$STAGE_ROOT/." "$PACKAGE_DIR/"
+        rm -rf -- "$STAGE_DIR"
+        trap - EXIT
+
+        if [[ "$ARCH" == "windows" || "$ARCH" == "win64" ]]; then
+            # Copy extra DLL files if present in the build directory and not yet staged
+            if ls "$BUILD_DIR"/*.dll 1> /dev/null 2>&1; then
+                mkdir -p "$PACKAGE_DIR/bin"
+                for dll in "$BUILD_DIR"/*.dll; do
+                    dll_name="$(basename "$dll")"
+                    if [[ ! -e "$PACKAGE_DIR/bin/$dll_name" ]]; then
+                        cp -a "$dll" "$PACKAGE_DIR/bin/"
+                    fi
+                done
+            fi
+            echo "   ✓ Staged Windows package via meson install"
+        else
+            # Fix dynamic linker path for non-Nix ARM64 targets
+            if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then
+                if command -v patchelf &> /dev/null; then
+                    echo "   🔧 Patching interpreter path..."
+                    patchelf --set-interpreter /lib/ld-linux-aarch64.so.1 "$PACKAGE_DIR/bin/${APP_NAME}" 2>/dev/null || \
+                    patchelf --set-interpreter /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 "$PACKAGE_DIR/bin/${APP_NAME}" 2>/dev/null || \
+                    echo "   ⚠️  Could not patch interpreter (may need manual fix on target system)"
+                else
+                    echo "   ⚠️  patchelf not found; interpreter may still point to /nix/store"
+                fi
+            fi
+
             # Fix RPATH to use standard system paths
-            if command -v patchelf &> /dev/null; then
+            if [ -f "$PACKAGE_DIR/lib/lib${LIB_NAME}.so" ] && command -v patchelf &> /dev/null; then
                 patchelf --set-rpath "\$ORIGIN/../lib:/usr/local/lib:/usr/lib:/lib" "$PACKAGE_DIR/bin/${APP_NAME}" 2>/dev/null || true
                 real_so="$(readlink -f "$PACKAGE_DIR/lib/lib${LIB_NAME}.so")"
                 patchelf --set-rpath "\$ORIGIN:/usr/local/lib:/usr/lib:/lib" "$real_so" 2>/dev/null || true
             fi
-            
-            echo "   ✓ Library: lib${LIB_NAME}.so*"
-        fi
-        
-        # Copy static library (optional)
-        if [ -f "$BUILD_DIR/lib${LIB_NAME}.a" ]; then
-            cp "$BUILD_DIR/lib${LIB_NAME}.a" "$PACKAGE_DIR/lib/"
-            echo "   ✓ Static library: lib${LIB_NAME}.a"
-        fi
 
+            echo "   ✓ Staged Unix package via meson install"
+        fi
         ;;
 esac
-
-# Copy headers (optional, for development)
-if [ "$ARCH" != "wasm" ] && [ "$ARCH" != "emscripten" ]; then
-    if [ -d "$PROJECT_ROOT/include/${LIB_NAME}" ]; then
-        mkdir -p "$PACKAGE_DIR/include/${LIB_NAME}"
-        if [ -n "$(find "$PROJECT_ROOT/include/${LIB_NAME}" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
-            cp -r "$PROJECT_ROOT/include/${LIB_NAME}/"* "$PACKAGE_DIR/include/${LIB_NAME}/"
-            echo "   ✓ Headers: ${LIB_NAME}/*.hpp"
-        else
-            echo "   ⚠️  No headers found in: $PROJECT_ROOT/include/${LIB_NAME}"
-        fi
-    else
-        echo "   ⚠️  Headers directory not found: $PROJECT_ROOT/include/${LIB_NAME}"
-    fi
-
-    # Copy public Utils headers required by public library headers
-    PUBLIC_UTILS_HEADERS=(
-        "Utils/UtilsFactory.hpp"
-        "Utils/UtilsError.hpp"
-        "Utils/Assets/IAssetManager.hpp"
-        "Utils/Filesystem/IDirectoryManager.hpp"
-        "Utils/Filesystem/IFileReader.hpp"
-        "Utils/Filesystem/IFileWriter.hpp"
-        "Utils/Filesystem/IPathResolver.hpp"
-        "Utils/Json/ICustomStringsLoader.hpp"
-        "Utils/Json/IJsonSerializer.hpp"
-        "Utils/Logger/ILogger.hpp"
-        "Utils/Logger/LoggerFactory.hpp"
-        "Utils/Logger/NullLogger.hpp"
-        "Utils/Platform/IPlatformInfo.hpp"
-        "Utils/String/IStringFormatter.hpp"
-    )
-    for rel_hdr in "${PUBLIC_UTILS_HEADERS[@]}"; do
-        src_hdr="$PROJECT_ROOT/src/lib/$rel_hdr"
-        if [ -f "$src_hdr" ]; then
-            mkdir -p "$PACKAGE_DIR/include/${LIB_NAME}/$(dirname "$rel_hdr")"
-            cp "$src_hdr" "$PACKAGE_DIR/include/${LIB_NAME}/$rel_hdr"
-        fi
-    done
-    echo "   ✓ Public Utils headers: include/${LIB_NAME}/Utils/"
-fi
-
-# Copy assets (except for WebAssembly which has them embedded)
-if [ "$ARCH" != "wasm" ] && [ "$ARCH" != "emscripten" ]; then
-    if [ -d "$PROJECT_ROOT/assets" ]; then
-        cp -r "$PROJECT_ROOT/assets" "$PACKAGE_DIR/share/${APP_NAME}/"
-        echo "   ✓ Assets: customstrings.json, etc."
-    else
-        echo "   ⚠️  Assets directory not found: $PROJECT_ROOT/assets"
-    fi
-fi
 
 # Create installation script for Unix-like systems only (not Windows or WASM)
 if [ "$ARCH" != "wasm" ] && [ "$ARCH" != "emscripten" ] && [ "$ARCH" != "windows" ] && [ "$ARCH" != "win64" ]; then
@@ -306,12 +288,21 @@ if [ -d "lib" ]; then
         [ -e "$lib_file" ] || [ -L "$lib_file" ] || continue
         base="$(basename "$lib_file")"
         case "$base" in
-            lib__LIB_NAME__.so*|lib__LIB_NAME__.a) continue ;;
+            lib__LIB_NAME__.so*|lib__LIB_NAME__.a|pkgconfig) continue ;;
         esac
         if [ ! -e "$INSTALL_PREFIX/lib/$base" ] && [ ! -L "$INSTALL_PREFIX/lib/$base" ]; then
             cp -av "$lib_file" "$INSTALL_PREFIX/lib/"
         fi
     done
+    if [ -d "lib/pkgconfig" ]; then
+        mkdir -p "$INSTALL_PREFIX/lib/pkgconfig"
+        for pc_file in lib/pkgconfig/*.pc; do
+            [ -f "$pc_file" ] || continue
+            pc_dst="$INSTALL_PREFIX/lib/pkgconfig/$(basename "$pc_file")"
+            cp -v "$pc_file" "$pc_dst"
+            sed -i "s|^prefix=.*|prefix=$INSTALL_PREFIX|" "$pc_dst"
+        done
+    fi
 fi
 [ -d "include/__LIB_NAME__" ] && cp -rv "include/__LIB_NAME__" "$INSTALL_PREFIX/include/"
 [ -d "share/__APP_SHARE__" ] && cp -rv "share/__APP_SHARE__" "$INSTALL_PREFIX/share/"
@@ -340,11 +331,11 @@ else
     fi
 fi
 
-# Update library cache
-if command -v ldconfig &> /dev/null; then
+# Update library cache (system-wide installations only)
+if [ "$EUID" -eq 0 ] && { [ "$INSTALL_PREFIX" = "/usr/local" ] || [ "$INSTALL_PREFIX" = "/usr" ]; } && command -v ldconfig &> /dev/null; then
     echo ""
     echo "📚 Updating library cache..."
-    ldconfig
+    ldconfig || true
 fi
 
 echo ""
@@ -383,14 +374,15 @@ echo "📋 Removing files..."
 rm -vf "$INSTALL_PREFIX/bin/__APP_NAME__"
 rm -vf "$INSTALL_PREFIX/lib/lib__LIB_NAME__.so"*
 rm -vf "$INSTALL_PREFIX/lib/lib__LIB_NAME__.a"
+rm -vf "$INSTALL_PREFIX/lib/pkgconfig/__LIB_NAME__.pc"
 rm -rvf "$INSTALL_PREFIX/include/__LIB_NAME__"
 rm -rvf "$INSTALL_PREFIX/share/__APP_SHARE__"
 
-# Update library cache
-if command -v ldconfig &> /dev/null; then
+# Update library cache (system-wide installations only)
+if [ "$EUID" -eq 0 ] && { [ "$INSTALL_PREFIX" = "/usr/local" ] || [ "$INSTALL_PREFIX" = "/usr" ]; } && command -v ldconfig &> /dev/null; then
     echo ""
     echo "📚 Updating library cache..."
-    ldconfig
+    ldconfig || true
 fi
 
 echo ""
@@ -481,6 +473,7 @@ File Structure:
 bin/__APP_NAME__                  - Main executable
 lib/lib__LIB_NAME__.so*           - Application shared library and SONAME symlinks
 lib/lib__LIB_NAME__.a             - Static library (optional)
+lib/pkgconfig/__LIB_NAME__.pc     - pkg-config metadata
 include/__LIB_NAME__/             - Public library and Utils headers (optional)
 share/__APP_SHARE__/assets/       - Application assets
 
