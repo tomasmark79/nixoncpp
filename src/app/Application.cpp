@@ -8,6 +8,10 @@
 #include <emscripten/version.h>
 #endif
 
+#ifndef PROJECT_VERSION
+#define PROJECT_VERSION "0.0.1"
+#endif
+
 const std::string appName = "nixoncpp";
 const std::string NA = "[Not Found]";
 
@@ -20,12 +24,18 @@ int main(int argc, char **argv) {
     // ---
     cxxopts::Options options(appName, "NixonCpp C++ Application");
     options.add_options()("h,help", "Print usage");
+    options.add_options()("v,version", "Print version");
     options.add_options()("w,write2file", "Write output to file",
                           cxxopts::value<bool>()->default_value("false"));
     auto result = options.parse(argc, argv);
 
     if (result.count("help") > 0) {
       std::cout << options.help() << '\n';
+      return EXIT_SUCCESS;
+    }
+
+    if (result.count("version") > 0) {
+      std::cout << appName << ' ' << PROJECT_VERSION << '\n';
       return EXIT_SUCCESS;
     }
 

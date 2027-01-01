@@ -25,7 +25,7 @@
 
         projectPackage = pkgs.stdenv.mkDerivation {
           pname = "nixoncpp";
-          version = "0.0.1";
+          version = pkgs.lib.strings.trim (builtins.readFile ../VERSION);
 
           src = pkgs.lib.cleanSource ../.;
 

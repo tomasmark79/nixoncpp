@@ -2,7 +2,7 @@
 # MIT License Copyright (c) 2024-2026 Tomáš Mark
 
 project('nixoncpp', 'cpp',
-  version: '0.0.1',
+  version: files('VERSION'),
   license: 'MIT',
   default_options: [
     'cpp_std=c++20',
@@ -102,9 +102,12 @@ lib_sources = [
   'src/lib/Utils/String/StringFormatter.cpp',
 ]
 
-lib_cpp_args = [
+add_project_arguments(
   '-DPROJECT_VERSION="@0@"'.format(meson.project_version()),
-]
+  language: 'cpp',
+)
+
+lib_cpp_args = []
 if fmt_header_only
   lib_cpp_args += ['-DFMT_HEADER_ONLY']
 endif

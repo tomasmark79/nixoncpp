@@ -28,4 +28,5 @@ endforeach
 
 # CLI application smoke tests
 test('ApplicationHelpSmokeTest', app_exe, args: ['--help'])
+test('ApplicationVersionSmokeTest', app_exe, args: ['--version'])
 test('ApplicationRunSmokeTest', app_exe, workdir: meson.project_build_root())

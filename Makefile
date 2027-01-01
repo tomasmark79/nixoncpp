@@ -5,7 +5,7 @@ ARCHS := native aarch64 windows wasm
 BUILD_TYPES := debug release debugoptimized minsize
 
 .PHONY: help build debug build-clang debug-clang all everything test test-verbose test-sanitizers clean clean-packages dev format format-check check doxygen \
-	cross-aarch64 cross-windows cross-wasm cross-all \
+	cross-aarch64 cross-windows cross-wasm cross-all version bump-version bump-patch bump-minor bump-major \
 	install nix-build pin-shells package-native package-aarch64 package-windows package-wasm package-all packages bundle-deps \
 	build-all-buildtypes build-all-arch-buildtypes package-all-buildtypes package-all-arch-buildtypes \
 	quick rebuild $(addprefix build-,$(foreach a,$(ARCHS),$(addprefix $(a)-,$(BUILD_TYPES)))) \
@@ -46,6 +46,10 @@ help:
 	@echo "Development:"
 	@echo "  make dev            - Enter development shell"
 	@echo "  make nix-build      - Build Nix package (nix build ./nix#nixoncpp)"
+	@echo "  make version        - Print current SemVer from VERSION"
+	@echo "  make bump-patch     - Increment patch version (alias: make bump-version)"
+	@echo "  make bump-minor     - Increment minor version"
+	@echo "  make bump-major     - Increment major version"
 	@echo "  make pin-shells     - Pin all Nix dev shells as GC roots (prevents re-download)"
 	@echo "  make install        - Install to system"
 	@echo "  make package-all    - Build all release packages (alias: make packages)"
@@ -94,6 +98,20 @@ dev:
 nix-build:
 	@nix build ./nix#nixoncpp
 	@echo "✓ Nix package built → ./result"
+
+version:
+	@./scripts/bump-version.sh show
+
+bump-patch:
+	@./scripts/bump-version.sh patch
+
+bump-version: bump-patch
+
+bump-minor:
+	@./scripts/bump-version.sh minor
+
+bump-major:
+	@./scripts/bump-version.sh major
 
 # Pin all dev shells as GC roots so nix-collect-garbage never removes them
 # Uses nix print-dev-env to realise each shell into the store and symlinks it
